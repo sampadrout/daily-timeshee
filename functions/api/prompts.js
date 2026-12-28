@@ -1,7 +1,8 @@
 import { json } from '../_shared.js';
 
 export async function onRequest(context) {
-  const { request, env, url } = context;
+  const { request, env } = context;
+  const url = new URL(request.url);
   const db = env.DB;
   if (!db) return json({ error: 'Database is not configured' }, 500);
 
