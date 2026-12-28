@@ -108,3 +108,4 @@ This serves the site and the API locally using a local D1 emulator and your `.de
 
 ## New Changes
 All changes will be added here
+Data pourging is removed now.
