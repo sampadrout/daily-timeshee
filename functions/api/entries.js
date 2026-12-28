@@ -1,6 +1,4 @@
-import { json, toISODate, rowToEntry, normalizeEntry } from '../_shared.js';
-
-const RETENTION_DAYS = 90;
+import { json, rowToEntry, normalizeEntry } from '../_shared.js';
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -8,16 +6,10 @@ export async function onRequest(context) {
   if (!db) return json({ error: 'Database is not configured' }, 500);
 
   if (request.method === 'GET') {
-    // Enforce the 90-day retention window on every read.
-    const now = new Date();
-    now.setUTCDate(now.getUTCDate() - RETENTION_DAYS);
-    const cutoff = toISODate(now);
-    await db.prepare('DELETE FROM entries WHERE date < ?').bind(cutoff).run();
-
     const { results } = await db
       .prepare('SELECT * FROM entries ORDER BY date DESC, created_at DESC')
       .all();
-    return json({ cutoff, entries: results.map(rowToEntry) });
+    return json({ entries: results.map(rowToEntry) });
   }
 
   if (request.method === 'POST') {
