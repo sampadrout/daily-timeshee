@@ -61,25 +61,37 @@
 
         <div class="prompt-controls">
           <div class="prompt-row">
-            <label class="autocomplete-field">Purpose
-              <input type="text" id="prompt-task-input" placeholder="Select or add a Purpose…" autocomplete="off">
-              <ul id="prompt-task-suggestions" class="autocomplete-list hidden"></ul>
+            <label>Purpose
+              <select id="prompt-task-input" aria-label="Select a purpose">
+                <option value="">Select a purpose…</option>
+              </select>
             </label>
-            <button type="button" id="prompt-task-add" class="btn btn-ghost btn-sm" title="Add Purpose prompt">+</button>
+            <div class="prompt-add-row">
+              <input type="text" id="prompt-task-new-input" placeholder="Add a purpose…" aria-label="New purpose">
+              <button type="button" id="prompt-task-add" class="btn btn-ghost btn-sm" title="Add Purpose prompt">+</button>
+            </div>
           </div>
           <div class="prompt-row">
-            <label class="autocomplete-field">Unit
-              <input type="text" id="prompt-unit-input" placeholder="Select or add a Unit…" autocomplete="off">
-              <ul id="prompt-unit-suggestions" class="autocomplete-list hidden"></ul>
+            <label>Unit
+              <select id="prompt-unit-input" aria-label="Select a unit">
+                <option value="">Select a unit…</option>
+              </select>
             </label>
-            <button type="button" id="prompt-unit-add" class="btn btn-ghost btn-sm" title="Add Unit prompt">+</button>
+            <div class="prompt-add-row">
+              <input type="text" id="prompt-unit-new-input" placeholder="Add a unit…" aria-label="New unit">
+              <button type="button" id="prompt-unit-add" class="btn btn-ghost btn-sm" title="Add Unit prompt">+</button>
+            </div>
           </div>
           <div class="prompt-row">
-            <label class="autocomplete-field">Name
-              <input type="text" id="prompt-name-input" placeholder="Select or add a Name…" autocomplete="off">
-              <ul id="prompt-name-suggestions" class="autocomplete-list hidden"></ul>
+            <label>Name
+              <select id="prompt-name-input" aria-label="Select a name">
+                <option value="">Select a name…</option>
+              </select>
             </label>
-            <button type="button" id="prompt-name-add" class="btn btn-ghost btn-sm" title="Add Name prompt">+</button>
+            <div class="prompt-add-row">
+              <input type="text" id="prompt-name-new-input" placeholder="Add a name…" aria-label="New name">
+              <button type="button" id="prompt-name-add" class="btn btn-ghost btn-sm" title="Add Name prompt">+</button>
+            </div>
           </div>
 
           <div class="prompt-actions">
