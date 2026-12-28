@@ -20,7 +20,7 @@
         <button type="button" id="logout-btn" class="btn btn-ghost btn-sm hidden">Logout</button>
       </div>
     </div>
-    <p class="tagline">Log your work hours — saved to your Cloudflare account, kept for 90 days.</p>
+    <p class="tagline">Log your work hours — saved to your Cloudflare account.</p>
   </header>
 
   <div id="banner" class="banner" role="alert" hidden></div>
@@ -111,7 +111,10 @@
         <h2>Entries <span id="entries-count" class="badge">0</span></h2>
         <div class="card-actions">
           <span id="total-hours" class="total"></span>
-          <button type="button" id="download-csv" class="btn btn-ghost" title="Download all entries as CSV">↓ CSV</button>
+          <select id="csv-month-filter" class="csv-month-filter" aria-label="Filter CSV export by month">
+            <option value="all">All months</option>
+          </select>
+          <button type="button" id="download-csv" class="btn btn-ghost" title="Download the selected month as CSV">↓ CSV</button>
         </div>
       </div>
 
@@ -144,8 +147,8 @@
   </main>
 
   <footer class="site-footer">
-    Entries are stored on Cloudflare (D1) and auto-deleted 90 days after the work date.
-    Use the download buttons to keep a permanent copy.
+    Entries are stored on Cloudflare (D1) until you delete them.
+    Download a CSV to keep a local copy.
   </footer>
 
   <script src="app.js"></script>

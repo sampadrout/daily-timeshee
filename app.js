@@ -1,6 +1,5 @@
 'use strict';
 
-const RETENTION_DAYS = 90; // fallback only — the server enforces the retention window
 const TOKEN_KEY = 'timesheet.token.v1';
 
 // Ensure all fetch calls include Authorization header when token exists.
@@ -43,6 +42,7 @@ const els = {
   entryList: $('#entry-list'),
   entriesCount: $('#entries-count'),
   totalHours: $('#total-hours'),
+  csvMonthFilter: $('#csv-month-filter'),
   downloadCsv: $('#download-csv'),
   banner: $('#banner'),
   logoutBtn: $('#logout-btn'),
@@ -117,7 +117,6 @@ async function api(path, options = {}) {
 async function loadEntries() {
   const data = await api('/api/entries');
   entries = data.entries;
-  if (data.cutoff) els.date.min = data.cutoff;
 }
 
 async function loadTasks() {
@@ -257,12 +256,6 @@ function todayISO() {
   return toISODate(new Date());
 }
 
-function cutoffISO() {
-  const d = new Date();
-  d.setDate(d.getDate() - RETENTION_DAYS);
-  return toISODate(d);
-}
-
 function formatDateLabel(iso) {
   const [y, m, d] = iso.split('-').map(Number);
   const label = new Date(y, m - 1, d).toLocaleDateString(undefined, {
@@ -386,6 +379,7 @@ function renderEntries() {
   const total = entries.reduce((sum, e) => sum + e.hours, 0);
   els.totalHours.textContent = entries.length ? `${formatDuration(total)} total` : '';
   els.downloadCsv.disabled = !entries.length;
+  renderCsvMonthOptions();
 
   if (!entries.length) {
     els.entryList.appendChild(el('p', 'empty-note', 'No entries yet. Log your first one above — it will appear here.'));
@@ -410,6 +404,29 @@ function renderEntries() {
   }
 
   renderCalendar();
+}
+
+function renderCsvMonthOptions() {
+  const selected = els.csvMonthFilter.value || 'all';
+  const months = [...new Set(entries.map((entry) => entry.date.slice(0, 7)))].sort().reverse();
+  els.csvMonthFilter.textContent = '';
+
+  const allMonths = el('option');
+  allMonths.value = 'all';
+  allMonths.textContent = 'All months';
+  els.csvMonthFilter.appendChild(allMonths);
+
+  for (const month of months) {
+    const option = el('option');
+    option.value = month;
+    option.textContent = new Date(`${month}-01T00:00:00`).toLocaleDateString(undefined, {
+      month: 'long',
+      year: 'numeric',
+    });
+    els.csvMonthFilter.appendChild(option);
+  }
+
+  els.csvMonthFilter.value = selected === 'all' || months.includes(selected) ? selected : 'all';
 }
 
 function entryRow(item) {
@@ -665,32 +682,20 @@ function downloadBlob(content, filename, mime) {
 }
 
 function exportCsv() {
-  const selected = (els.date && els.date.value) ? els.date.value.trim() : '';
-  const rows = [['Date', 'Task', 'Description']];
-
-  if (selected) {
-    // Validate selected date format YYYY-MM-DD
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(selected)) {
-      showBanner('Selected date is invalid.');
-      return;
-    }
-
-    const filtered = sortedEntries().filter((e) => e.date === selected);
-    if (!filtered.length) {
-      showBanner('No entries for the selected date.');
-      return;
-    }
-    for (const e of filtered) rows.push([e.date, e.task, e.description]);
-
-    const csv = '\ufeff' + rows.map((r) => r.map(csvEscape).join(',')).join('\r\n');
-    downloadBlob(csv, `timesheet-${selected}.csv`, 'text/csv;charset=utf-8');
+  const selectedMonth = els.csvMonthFilter.value || 'all';
+  const selectedEntries = sortedEntries().filter(
+    (entry) => selectedMonth === 'all' || entry.date.slice(0, 7) === selectedMonth
+  );
+  if (!selectedEntries.length) {
+    showBanner(selectedMonth === 'all' ? 'No entries to export.' : 'No entries for the selected month.');
     return;
   }
 
-  // No selected date — fallback to exporting everything and naming by today
-  for (const e of sortedEntries()) rows.push([e.date, e.task, e.description]);
+  const rows = [['Date', 'Task', 'Description', 'Hours']];
+  for (const e of selectedEntries) rows.push([e.date, e.task, e.description, e.hours]);
   const csv = '\ufeff' + rows.map((r) => r.map(csvEscape).join(',')).join('\r\n');
-  downloadBlob(csv, `timesheet-${todayISO()}.csv`, 'text/csv;charset=utf-8');
+  const filenameMonth = selectedMonth === 'all' ? 'all-months' : selectedMonth;
+  downloadBlob(csv, `timesheet-${filenameMonth}.csv`, 'text/csv;charset=utf-8');
 }
 
 
@@ -918,7 +923,6 @@ function handleThemeToggle() {
 async function init() {
   els.date.value = todayISO();
   els.date.max = todayISO();
-  els.date.min = cutoffISO(); // fallback
 
   els.form.addEventListener('submit', handleSave);
   els.cancelEditBtn.addEventListener('click', cancelEdit);

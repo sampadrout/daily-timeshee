@@ -16,7 +16,7 @@ API:
 | Route | Methods | Auth Required | Purpose |
 |---|---|---|---|
 | `/api/login` | `POST` | No | Submit password, get SHA-256 session token |
-| `/api/entries` | `GET` | **Yes** | List entries (also enforces the 90-day purge) |
+| `/api/entries` | `GET` | **Yes** | List all saved entries |
 | `/api/entries` | `POST` | **Yes** | Create an entry |
 | `/api/entries/:id`| `PUT` | **Yes** | Update an existing entry |
 | `/api/entries/:id`| `DELETE`| **Yes** | Delete one entry |
@@ -85,14 +85,13 @@ This serves the site and the API locally using a local D1 emulator and your `.de
 - **Predefined description prompts**: configure Task, Unit and Name fragments and use them to compose a natural sentence which is appended to the Description field (the Description remains editable).
 - **Configured task list**: add/remove tasks in their own section, independent of the entry form.
 - **Calendar view**: toggle between **List** and **Calendar** to see a full month grid, with each day showing color-coded task chips (color is derived from the task name) and a daily hour total. Click any chip to edit that entry, use ‹ › to move between months, and **Today** to jump back to the current month. Your last-used view is remembered.
-- **90-day retention**: the server deletes entries older than 90 days (by work date) on every read.
-- **Download**: export everything as **CSV** (Excel-friendly). Hours are kept in the database but excluded from CSV exports.
+- **Download**: choose a month or **All months** to export matching entries as **CSV** (Excel-friendly), including date, task, description, and hours. Monthly files are named `timesheet-YYYY-MM.csv`.
 - Per-day and overall hour totals shown as `Xh Ym`, dark mode (with manual toggle), works on mobile.
 
 ## Data & storage
 
 - All data is in the D1 database in your Cloudflare account. It is accessible across any of your devices by logging in with your password.
-- Because entries expire after 90 days, use the download buttons to keep a permanent record.
+- Entries remain in the database until you delete them. Download a CSV to keep a local copy.
 
 ## Files
 

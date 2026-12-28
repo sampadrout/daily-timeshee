@@ -193,6 +193,12 @@ main {
   gap: 8px;
 }
 
+.csv-month-filter {
+  width: auto;
+  min-width: 145px;
+  max-width: 190px;
+}
+
 .total {
   color: var(--muted);
   font-size: 0.85rem;
