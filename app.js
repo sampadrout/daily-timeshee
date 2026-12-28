@@ -124,21 +124,37 @@ async function loadTasks() {
 }
 
 async function loadPrompts() {
-  try {
-    promptTasks = (await api('/api/prompts?type=task')).prompts;
-  } catch (err) {
-    promptTasks = [];
+  const [taskData, unitData, nameData] = await Promise.all([
+    api('/api/prompts?type=task'),
+    api('/api/prompts?type=unit'),
+    api('/api/prompts?type=name'),
+  ]);
+  promptTasks = taskData.prompts;
+  promptUnits = unitData.prompts;
+  promptNames = nameData.prompts;
+  populatePromptSelect('prompt-task-input', promptTasks, 'a purpose');
+  populatePromptSelect('prompt-unit-input', promptUnits, 'a unit');
+  populatePromptSelect('prompt-name-input', promptNames, 'a name');
+}
+
+function populatePromptSelect(id, values, placeholder) {
+  const select = document.getElementById(id);
+  const selected = select.value;
+  select.textContent = '';
+
+  const emptyOption = el('option');
+  emptyOption.value = '';
+  emptyOption.textContent = `Select ${placeholder}…`;
+  select.appendChild(emptyOption);
+
+  for (const value of values) {
+    const option = el('option');
+    option.value = value;
+    option.textContent = value;
+    select.appendChild(option);
   }
-  try {
-    promptUnits = (await api('/api/prompts?type=unit')).prompts;
-  } catch (err) {
-    promptUnits = [];
-  }
-  try {
-    promptNames = (await api('/api/prompts?type=name')).prompts;
-  } catch (err) {
-    promptNames = [];
-  }
+
+  if (values.includes(selected)) select.value = selected;
 }
 
 async function addPrompt(type, value) {
@@ -151,6 +167,24 @@ async function removePrompt(type, value) {
   if (type === 'task') promptTasks = promptTasks.filter((p) => p !== value);
   else if (type === 'unit') promptUnits = promptUnits.filter((p) => p !== value);
   else if (type === 'name') promptNames = promptNames.filter((p) => p !== value);
+  if (type === 'task') populatePromptSelect('prompt-task-input', promptTasks, 'a purpose');
+  else if (type === 'unit') populatePromptSelect('prompt-unit-input', promptUnits, 'a unit');
+  else if (type === 'name') populatePromptSelect('prompt-name-input', promptNames, 'a name');
+}
+
+async function handlePromptAdd(type, selectId, inputId, label) {
+  const input = document.getElementById(inputId);
+  const value = input.value.trim();
+  if (!value) return;
+
+  try {
+    await addPrompt(type, value);
+    document.getElementById(selectId).value = value;
+    input.value = '';
+    showBanner(`${label} option added`);
+  } catch (err) {
+    showBanner(`Couldn't add prompt: ${err.message}`);
+  }
 }
 
 async function saveEntry(entry) {
@@ -502,11 +536,8 @@ async function handleSave(ev) {
 
     renderTasks();
     renderEntries();
-
-    // Reset the transient fields, keep date + task for rapid consecutive logging.
-    els.description.value = '';
-    clearDurationInputs();
-    els.hoursPart.focus();
+    resetEntryForm();
+    els.entryTaskInput.focus();
   } catch (err) {
     showError(`Couldn't save entry: ${err.message}`);
   } finally {
@@ -536,11 +567,21 @@ function finishEdit() {
 }
 
 function cancelEdit() {
+  resetEntryForm();
+}
+
+function resetEntryForm() {
   finishEdit();
   els.date.value = todayISO();
   els.entryTaskInput.value = '';
   els.description.value = '';
   clearDurationInputs();
+  document.getElementById('prompt-task-input').value = '';
+  document.getElementById('prompt-unit-input').value = '';
+  document.getElementById('prompt-name-input').value = '';
+  document.getElementById('prompt-task-new-input').value = '';
+  document.getElementById('prompt-unit-new-input').value = '';
+  document.getElementById('prompt-name-new-input').value = '';
   clearError();
 }
 
@@ -949,70 +990,16 @@ async function init() {
     getSuggestions: getDescriptionSuggestions,
   });
 
-  // Prompt autocompletes
-  const getPromptSuggestions = (type) => (query) => {
-    const q = query.trim().toLowerCase();
-    let pool = [];
-    if (type === 'task') pool = promptTasks.slice();
-    else if (type === 'unit') pool = promptUnits.slice();
-    else if (type === 'name') pool = promptNames.slice();
-    const matches = q ? pool.filter((p) => p.toLowerCase().includes(q)) : pool.slice();
-    return matches.filter((p) => p.toLowerCase() !== q).map((p) => ({ value: p, label: p }));
-  };
-
-  createAutocomplete({
-    input: document.getElementById('prompt-task-input'),
-    list: document.getElementById('prompt-task-suggestions'),
-    getSuggestions: getPromptSuggestions('task'),
-  });
-  createAutocomplete({
-    input: document.getElementById('prompt-unit-input'),
-    list: document.getElementById('prompt-unit-suggestions'),
-    getSuggestions: getPromptSuggestions('unit'),
-  });
-  createAutocomplete({
-    input: document.getElementById('prompt-name-input'),
-    list: document.getElementById('prompt-name-suggestions'),
-    getSuggestions: getPromptSuggestions('name'),
-  });
-
   // Add prompt buttons
-  document.getElementById('prompt-task-add').addEventListener('click', async () => {
-    const inp = document.getElementById('prompt-task-input');
-    const v = inp.value.trim();
-    if (!v) return;
-    try {
-      await addPrompt('task', v);
-      inp.value = '';
-      showBanner('Purpose prompt added');
-    } catch (err) {
-      showBanner(`Couldn't add prompt: ${err.message}`);
-    }
-  });
-  document.getElementById('prompt-unit-add').addEventListener('click', async () => {
-    const inp = document.getElementById('prompt-unit-input');
-    const v = inp.value.trim();
-    if (!v) return;
-    try {
-      await addPrompt('unit', v);
-      inp.value = '';
-      showBanner('Unit prompt added');
-    } catch (err) {
-      showBanner(`Couldn't add prompt: ${err.message}`);
-    }
-  });
-  document.getElementById('prompt-name-add').addEventListener('click', async () => {
-    const inp = document.getElementById('prompt-name-input');
-    const v = inp.value.trim();
-    if (!v) return;
-    try {
-      await addPrompt('name', v);
-      inp.value = '';
-      showBanner('Name prompt added');
-    } catch (err) {
-      showBanner(`Couldn't add prompt: ${err.message}`);
-    }
-  });
+  document.getElementById('prompt-task-add').addEventListener('click', () =>
+    handlePromptAdd('task', 'prompt-task-input', 'prompt-task-new-input', 'Purpose')
+  );
+  document.getElementById('prompt-unit-add').addEventListener('click', () =>
+    handlePromptAdd('unit', 'prompt-unit-input', 'prompt-unit-new-input', 'Unit')
+  );
+  document.getElementById('prompt-name-add').addEventListener('click', () =>
+    handlePromptAdd('name', 'prompt-name-input', 'prompt-name-new-input', 'Name')
+  );
 
   // Apply prompts button: append the composed sentence to the description (never replace)
   document.getElementById('apply-prompts-btn').addEventListener('click', () => {

@@ -10,7 +10,10 @@ export async function onRequest(context) {
     if (!type || !['task', 'unit', 'name'].includes(type)) {
       return json({ error: 'Missing or invalid type query parameter' }, 400);
     }
-    const { results } = await db.prepare('SELECT value FROM prompts WHERE type = ? ORDER BY value').bind(type).all();
+    const { results } = await db
+      .prepare('SELECT value FROM prompts WHERE LOWER(type) = ? ORDER BY value')
+      .bind(type)
+      .all();
     return json({ prompts: results.map((r) => r.value) });
   }
 
@@ -36,7 +39,7 @@ export async function onRequest(context) {
     const value = url.searchParams.get('value');
     if (!type || !value) return json({ error: 'Missing type or value query parameter' }, 400);
     if (!['task', 'unit', 'name'].includes(type)) return json({ error: 'Invalid type' }, 400);
-    await db.prepare('DELETE FROM prompts WHERE type = ? AND value = ?').bind(type, value).run();
+    await db.prepare('DELETE FROM prompts WHERE LOWER(type) = ? AND value = ?').bind(type, value).run();
     return json({ ok: true });
   }
 

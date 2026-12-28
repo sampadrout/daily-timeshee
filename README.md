@@ -82,7 +82,7 @@ This serves the site and the API locally using a local D1 emulator and your `.de
 - **Intelligent autocomplete**:
   - The **Task** field suggests matching tasks from your configured list as you type (type a new name to create one on the fly).
   - The **Description** field suggests descriptions you've used before, prioritizing ones previously logged against the currently selected task, with the matched text highlighted. Use ↑/↓ + Enter or click to pick a suggestion.
-- **Predefined description prompts**: configure Task, Unit and Name fragments and use them to compose a natural sentence which is appended to the Description field (the Description remains editable).
+- **Predefined description prompts**: select saved Purpose, Unit and Name options from dropdowns, or add new options, then use them to compose a natural sentence appended to the Description field (the Description remains editable).
 - **Configured task list**: add/remove tasks in their own section, independent of the entry form.
 - **Calendar view**: toggle between **List** and **Calendar** to see a full month grid, with each day showing color-coded task chips (color is derived from the task name) and a daily hour total. Click any chip to edit that entry, use ‹ › to move between months, and **Today** to jump back to the current month. Your last-used view is remembered.
 - **Download**: choose a month or **All months** to export matching entries as **CSV** (Excel-friendly), including date, task, description, and hours. Monthly files are named `timesheet-YYYY-MM.csv`.
