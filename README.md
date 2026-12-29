@@ -82,16 +82,16 @@ This serves the site and the API locally using a local D1 emulator and your `.de
 - **Intelligent autocomplete**:
   - The **Task** field suggests matching tasks from your configured list as you type (type a new name to create one on the fly).
   - The **Description** field suggests descriptions you've used before, prioritizing ones previously logged against the currently selected task, with the matched text highlighted. Use ↑/↓ + Enter or click to pick a suggestion.
-- **Predefined description prompts**: select saved Purpose, Unit and Name options from dropdowns, or add new options, then use them to compose a natural sentence appended to the Description field (the Description remains editable).
+- **Predefined description prompts**: select saved Purpose, Unit and Name options from dropdowns, or add new options, then use them to compose text appended to the Description field; the Task is separated from the prompt text with a hyphen (the Description remains editable).
 - **Configured task list**: add/remove tasks in their own section, independent of the entry form.
 - **Calendar view**: toggle between **List** and **Calendar** to see a full month grid, with each day showing color-coded task chips (color is derived from the task name) and a daily hour total. Click any chip to edit that entry, use ‹ › to move between months, and **Today** to jump back to the current month. Your last-used view is remembered.
-- **Download**: choose a month or **All months** to export matching entries as **CSV** (Excel-friendly), including date, task, description, and hours. Monthly files are named `timesheet-YYYY-MM.csv`.
+- **Download**: choose a month or **All months** to export matching entries as an **Excel workbook** with Arial 12 pt text and Date, Task, Works Attended, and Hours columns. Monthly files are named `timesheet-YYYY-MM.xlsx`.
 - Per-day and overall hour totals shown as `Xh Ym`, dark mode (with manual toggle), works on mobile.
 
 ## Data & storage
 
 - All data is in the D1 database in your Cloudflare account. It is accessible across any of your devices by logging in with your password.
-- Entries remain in the database until you delete them. Download a CSV to keep a local copy.
+- Entries remain in the database until you delete them. Download an Excel workbook to keep a local copy.
 
 ## Files
 
