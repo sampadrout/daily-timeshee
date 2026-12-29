@@ -85,7 +85,7 @@ This serves the site and the API locally using a local D1 emulator and your `.de
 - **Predefined description prompts**: select saved Purpose, Unit and Name options from dropdowns, or add new options, then use them to compose text appended to the Description field; the Task is separated from the prompt text with a hyphen (the Description remains editable).
 - **Configured task list**: add/remove tasks in their own section, independent of the entry form.
 - **Calendar view**: toggle between **List** and **Calendar** to see a full month grid, with each day showing color-coded task chips (color is derived from the task name) and a daily hour total. Click any chip to edit that entry, use ‹ › to move between months, and **Today** to jump back to the current month. Your last-used view is remembered.
-- **Download**: choose a month or **All months** to export matching entries as an **Excel workbook** with Arial 12 pt text and Date, Task, Works Attended, and Hours columns. Monthly files are named `timesheet-YYYY-MM.xlsx`.
+- **Download**: choose a month or **All months** to export matching entries as an **Excel workbook** with Arial 12 pt text and Date, Task, and Works Attended columns. Monthly files are named `timesheet-YYYY-MM.xlsx`.
 - Per-day and overall hour totals shown as `Xh Ym`, dark mode (with manual toggle), works on mobile.
 
 ## Data & storage

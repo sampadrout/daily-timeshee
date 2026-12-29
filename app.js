@@ -782,9 +782,6 @@ function createXlsx(rows) {
         const sheetRows = rows.map((row, rowIndex) => {
           const cells = row.map((value, columnIndex) => {
             const reference = `${columnName(columnIndex)}${rowIndex + 1}`;
-            if (columnIndex === 3 && rowIndex > 0 && Number.isFinite(Number(value))) {
-              return `<c r="${reference}" s="1"><v>${Number(value)}</v></c>`;
-            }
             return `<c r="${reference}" s="1" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
           }).join('');
           return `<row r="${rowIndex + 1}">${cells}</row>`;
@@ -793,8 +790,7 @@ function createXlsx(rows) {
           '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
           '<cols><col min="1" max="1" width="14" customWidth="1"/>' +
           '<col min="2" max="2" width="25" customWidth="1"/>' +
-          '<col min="3" max="3" width="50" customWidth="1"/>' +
-          '<col min="4" max="4" width="12" customWidth="1"/></cols>' +
+          '<col min="3" max="3" width="50" customWidth="1"/></cols>' +
           `<sheetData>${sheetRows}</sheetData></worksheet>`;
       })(),
     },
@@ -878,8 +874,8 @@ function exportXlsx() {
     return;
   }
 
-  const rows = [['Date', 'Task', 'Works Attended', 'Hours']];
-  for (const e of selectedEntries) rows.push([e.date, e.task, e.description, e.hours]);
+  const rows = [['Date', 'Task', 'Works Attended']];
+  for (const e of selectedEntries) rows.push([e.date, e.task, e.description]);
   const filenameMonth = selectedMonth === 'all' ? 'all-months' : selectedMonth;
   const blob = createXlsx(rows);
   const url = URL.createObjectURL(blob);
