@@ -705,24 +705,166 @@ function renderCalendar() {
 
 /* ---------- Downloads ---------- */
 
-function csvEscape(value) {
-  const s = String(value ?? '');
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+function escapeXml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 }
 
-function downloadBlob(content, filename, mime) {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = el('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
 }
 
-function exportCsv() {
+function createXlsx(rows) {
+  const encoder = new TextEncoder();
+  const files = [
+    {
+      name: '[Content_Types].xml',
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        '</Types>',
+    },
+    {
+      name: '_rels/.rels',
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+        '</Relationships>',
+    },
+    {
+      name: 'xl/workbook.xml',
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets><sheet name="Timesheet" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    },
+    {
+      name: 'xl/_rels/workbook.xml.rels',
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+        '</Relationships>',
+    },
+    {
+      name: 'xl/styles.xml',
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        '<fonts count="2"><font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/><scheme val="minor"/></font>' +
+        '<font><sz val="12"/><name val="Arial"/><family val="2"/></font></fonts>' +
+        '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+        '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+        '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+        '</styleSheet>',
+    },
+    {
+      name: 'xl/worksheets/sheet1.xml',
+      content: (() => {
+        const columnName = (index) => String.fromCharCode(65 + index);
+        const sheetRows = rows.map((row, rowIndex) => {
+          const cells = row.map((value, columnIndex) => {
+            const reference = `${columnName(columnIndex)}${rowIndex + 1}`;
+            return `<c r="${reference}" s="1" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
+          }).join('');
+          return `<row r="${rowIndex + 1}">${cells}</row>`;
+        }).join('');
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<cols><col min="1" max="1" width="14" customWidth="1"/>' +
+          '<col min="2" max="2" width="25" customWidth="1"/>' +
+          '<col min="3" max="3" width="50" customWidth="1"/></cols>' +
+          `<sheetData>${sheetRows}</sheetData></worksheet>`;
+      })(),
+    },
+  ];
+
+  const write16 = (view, offset, value) => view.setUint16(offset, value, true);
+  const write32 = (view, offset, value) => view.setUint32(offset, value, true);
+  const chunks = [];
+  const centralDirectory = [];
+  let offset = 0;
+  const dosDate = (1 << 5) | 1;
+
+  for (const file of files) {
+    const name = encoder.encode(file.name);
+    const data = encoder.encode(file.content);
+    const checksum = crc32(data);
+    const localHeader = new Uint8Array(30 + name.length);
+    const localView = new DataView(localHeader.buffer);
+    write32(localView, 0, 0x04034b50);
+    write16(localView, 4, 20);
+    write16(localView, 6, 0);
+    write16(localView, 8, 0);
+    write16(localView, 10, 0);
+    write16(localView, 12, dosDate);
+    write32(localView, 14, checksum);
+    write32(localView, 18, data.length);
+    write32(localView, 22, data.length);
+    write16(localView, 26, name.length);
+    write16(localView, 28, 0);
+    localHeader.set(name, 30);
+    chunks.push(localHeader, data);
+
+    const centralHeader = new Uint8Array(46 + name.length);
+    const centralView = new DataView(centralHeader.buffer);
+    write32(centralView, 0, 0x02014b50);
+    write16(centralView, 4, 20);
+    write16(centralView, 6, 20);
+    write16(centralView, 8, 0);
+    write16(centralView, 10, 0);
+    write16(centralView, 12, 0);
+    write16(centralView, 14, dosDate);
+    write32(centralView, 16, checksum);
+    write32(centralView, 20, data.length);
+    write32(centralView, 24, data.length);
+    write16(centralView, 28, name.length);
+    write16(centralView, 30, 0);
+    write16(centralView, 32, 0);
+    write16(centralView, 34, 0);
+    write16(centralView, 36, 0);
+    write32(centralView, 38, 0);
+    write32(centralView, 42, offset);
+    centralHeader.set(name, 46);
+    centralDirectory.push(centralHeader);
+    offset += localHeader.length + data.length;
+  }
+
+  const centralSize = centralDirectory.reduce((size, header) => size + header.length, 0);
+  const endRecord = new Uint8Array(22);
+  const endView = new DataView(endRecord.buffer);
+  write32(endView, 0, 0x06054b50);
+  write16(endView, 4, 0);
+  write16(endView, 6, 0);
+  write16(endView, 8, files.length);
+  write16(endView, 10, files.length);
+  write32(endView, 12, centralSize);
+  write32(endView, 16, offset);
+  write16(endView, 20, 0);
+
+  return new Blob([...chunks, ...centralDirectory, endRecord], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+}
+
+function exportXlsx() {
   const selectedMonth = els.csvMonthFilter.value || 'all';
   const selectedEntries = sortedEntries().filter(
     (entry) => selectedMonth === 'all' || entry.date.slice(0, 7) === selectedMonth
@@ -732,11 +874,18 @@ function exportCsv() {
     return;
   }
 
-  const rows = [['Date', 'Task', 'Description', 'Hours']];
-  for (const e of selectedEntries) rows.push([e.date, e.task, e.description, e.hours]);
-  const csv = '\ufeff' + rows.map((r) => r.map(csvEscape).join(',')).join('\r\n');
+  const rows = [['Date', 'Task', 'Works Attended']];
+  for (const e of selectedEntries) rows.push([e.date, e.task, e.description]);
   const filenameMonth = selectedMonth === 'all' ? 'all-months' : selectedMonth;
-  downloadBlob(csv, `timesheet-${filenameMonth}.csv`, 'text/csv;charset=utf-8');
+  const blob = createXlsx(rows);
+  const url = URL.createObjectURL(blob);
+  const link = el('a');
+  link.href = url;
+  link.download = `timesheet-${filenameMonth}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 
@@ -889,20 +1038,18 @@ function getDescriptionSuggestions(query) {
 
 // Compose a natural sentence from Task (entry task), Purpose, Unit and Name fragments.
 function composeSentence(entryTask, purposeFrag, unitFrag, nameFrag) {
-  const parts = [];
-  if (entryTask && entryTask.trim()) parts.push(entryTask.trim());
-  if (purposeFrag && purposeFrag.trim()) parts.push(purposeFrag.trim());
-
-  let sentence = parts.join(' ').replace(/\s+/g, ' ').trim();
+  const task = entryTask && entryTask.trim() ? entryTask.trim() : '';
+  let rest = purposeFrag && purposeFrag.trim() ? purposeFrag.trim() : '';
 
   if (unitFrag && unitFrag.trim()) {
-    sentence = sentence ? `${sentence} at ${unitFrag.trim()}` : unitFrag.trim();
+    rest = rest ? `${rest} at ${unitFrag.trim()}` : unitFrag.trim();
   }
 
   if (nameFrag && nameFrag.trim()) {
-    sentence = sentence ? `${sentence} with ${nameFrag.trim()}` : nameFrag.trim();
+    rest = rest ? `${rest} with ${nameFrag.trim()}` : nameFrag.trim();
   }
 
+  let sentence = task && rest ? `${task} - ${rest}` : task || rest;
   sentence = sentence.replace(/\s+/g, ' ').trim();
   if (!sentence) return '';
   if (!/[.!?]$/.test(sentence)) sentence += '.';
@@ -968,7 +1115,7 @@ async function init() {
   els.form.addEventListener('submit', handleSave);
   els.cancelEditBtn.addEventListener('click', cancelEdit);
   els.taskForm.addEventListener('submit', handleTaskAdd);
-  els.downloadCsv.addEventListener('click', exportCsv);
+  els.downloadCsv.addEventListener('click', exportXlsx);
 
   // Calendar / list view toggle
   els.viewListBtn.addEventListener('click', () => setView('list'));
