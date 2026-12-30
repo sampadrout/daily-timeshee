@@ -868,7 +868,7 @@ function exportXlsx() {
   const selectedMonth = els.csvMonthFilter.value || 'all';
   const selectedEntries = sortedEntries().filter(
     (entry) => selectedMonth === 'all' || entry.date.slice(0, 7) === selectedMonth
-  );
+  ).sort((a, b) => a.date.localeCompare(b.date));
   if (!selectedEntries.length) {
     showBanner(selectedMonth === 'all' ? 'No entries to export.' : 'No entries for the selected month.');
     return;
